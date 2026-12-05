@@ -63,6 +63,12 @@ docker compose up --build
 
 ## Тесты
 
+Для полного прогона, включая веб-маршруты, установите и веб-зависимости:
+
+```bash
+pip install -r requirements-web.txt
+```
+
 ```bash
 pytest tests -v
 ```
