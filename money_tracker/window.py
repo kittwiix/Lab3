@@ -54,7 +54,8 @@ class MainWindow(tk.Tk):
         self._drag_offset = (0, 0)
         self._resize_start = (0, 0, 0, 0)
         self._place_window()
-        self.minsize(1000, 620)
+        # минимум небольшой: если окно низкое, форму можно прокрутить
+        self.minsize(880, 460)
         self.configure(bg=BG)
         self._build_style()
         self._build_title_bar()
@@ -409,14 +410,40 @@ class MainWindow(tk.Tk):
         if k < 1 and self._current_tab:
             self.after(14, lambda: self._slide_indicator(start, goal, step + 1))
 
+    def _scroll_form(self, event):
+        """Прокручиваю форму новой траты колесом мыши."""
+        self._form_canvas.yview_scroll(int(-event.delta / 120), "units")
+
+    def _bind_form_wheel(self, widget):
+        """Вешаю прокрутку колесом на форму и все её поля."""
+        widget.bind("<MouseWheel>", self._scroll_form)
+        for child in widget.winfo_children():
+            self._bind_form_wheel(child)
+
     def _build_expenses_tab(self):
         # слева форма, справа таблица — так форма не растягивается на всё окно
         """Собираю вкладку расходов: фильтры, таблицу и кнопки."""
         self.tab_expenses.columnconfigure(1, weight=1)
         self.tab_expenses.rowconfigure(0, weight=1)
 
-        form = ttk.LabelFrame(self.tab_expenses, text=" Новая трата ", padding=16)
-        form.grid(row=0, column=0, sticky="nsw", padx=(0, 16))
+        # форму кладу в прокручиваемую область: если окно низкое или включён
+        # масштаб, до кнопки «Записать» можно доехать ползунком или колесом
+        form_holder = ttk.Frame(self.tab_expenses)
+        form_holder.grid(row=0, column=0, sticky="nsw", padx=(0, 16))
+        form_holder.rowconfigure(0, weight=1)
+
+        form_canvas = tk.Canvas(form_holder, highlightthickness=0, bd=0,
+                                background=ttk.Style().lookup("TFrame", "background"))
+        form_canvas.grid(row=0, column=0, sticky="nsew")
+        form_scroll = ttk.Scrollbar(form_holder, orient="vertical",
+                                    style="Thin.Vertical.TScrollbar",
+                                    command=form_canvas.yview)
+        form_scroll.grid(row=0, column=1, sticky="ns")
+        form_canvas.configure(yscrollcommand=form_scroll.set)
+
+        form = ttk.LabelFrame(form_canvas, text=" Новая трата ", padding=16)
+        form_canvas.create_window((0, 0), window=form, anchor="nw")
+        self._form_canvas = form_canvas
         ttk.Label(form, text="Сумма принимается с запятой или точкой",
                   style="Muted.TLabel").pack(anchor="w", pady=(0, 12))
 
@@ -449,6 +476,14 @@ class MainWindow(tk.Tk):
                    command=self.on_add).pack(fill="x", pady=(10, 0))
         ttk.Label(form, text="Записи остаются в базе SQLite",
                   style="Small.TLabel").pack(anchor="center", pady=(10, 0))
+
+        # ширина области равна ширине формы, высоту задаёт окно
+        form.update_idletasks()
+        form_canvas.configure(width=form.winfo_reqwidth(),
+                              scrollregion=form_canvas.bbox("all"))
+        form.bind("<Configure>", lambda event: form_canvas.configure(
+            scrollregion=form_canvas.bbox("all")))
+        self._bind_form_wheel(form)
 
         right = ttk.Frame(self.tab_expenses)
         right.grid(row=0, column=1, sticky="nsew")
