@@ -57,6 +57,7 @@ def create_app(repository=None):
     def page(request, error="", status_code=200, form=None):
         # одна общая функция сборки страницы: её вызывают и GET /,
         # и POST /expenses, когда форма заполнена с ошибкой
+        """Главная страница сайта со списком расходов."""
         category = request.query_params.get("category", "")
         search = request.query_params.get("search", "")
         expenses = service.list_expenses(category or None, search)

@@ -17,11 +17,13 @@ class TrackerService:
     """Операции над каталогом расходов."""
 
     def __init__(self, repository):
+        """Принимаю хранилище, чтобы окно не работало с базой напрямую."""
         self.repository = repository
 
     def add_expense(self, title, category, amount, spent_on, note="",
                     place="", payment="Карта"):
         # сначала создаём объект: если поля неверные, дальше не пойдём
+        """Проверяю данные, создаю расход, сохраняю и пишу запись в журнал."""
         expense = Expense(title, category, amount, spent_on, note,
                           place, payment)
         # ищем такую же трату: совпали название, дата и сумма
@@ -40,6 +42,7 @@ class TrackerService:
 
     def delete_expense(self, expense_id):
         # сначала читаем запись, чтобы было что написать в журнал
+        """Удаляю расход по номеру и отмечаю это в журнале."""
         expense = self.repository.get(expense_id)
         if expense is None:
             raise ExpenseNotFound("расход не найден")
@@ -51,6 +54,7 @@ class TrackerService:
         )
 
     def list_expenses(self, category=None, search=""):
+        """Отдаю список расходов, при необходимости с фильтрами."""
         return self.repository.list_expenses(category, search)
 
     def summary(self):
@@ -110,6 +114,7 @@ class TrackerService:
 
     def export_csv(self, path):
         # utf-8-sig нужен, чтобы Excel не ломал русские буквы
+        """Сохраняю расходы в CSV, чтобы открыть их в Excel."""
         expenses = self.repository.list_expenses()
         total = sum(item.amount for item in expenses)
         try:
@@ -140,7 +145,9 @@ class TrackerService:
         self.repository.add_record("экспорт", f"CSV, записей: {len(expenses)}")
 
     def records(self, limit=20):
+        """Последние записи журнала действий."""
         return self.repository.list_records(limit)
 
     def close(self):
+        """Закрываю хранилище при выходе."""
         self.repository.close()

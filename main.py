@@ -14,6 +14,7 @@ from money_tracker.window import MainWindow
 def main():
     # create_repository смотрит на переменные окружения: если задан
     # DATABASE_URL, будет PostgreSQL, иначе обычный файл SQLite
+    """Запускаю окно трекера расходов."""
     repository = create_repository()
     service = TrackerService(repository)
     window = MainWindow(service)

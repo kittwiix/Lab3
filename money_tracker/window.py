@@ -43,6 +43,7 @@ class MainWindow(tk.Tk):
     """Окно с вкладками: таблица расходов, статистика и журнал действий."""
 
     def __init__(self, service):
+        """Собираю окно: стиль, шапку, вкладки и первые данные."""
         super().__init__()
         self.service = service
         self.title("Кошелёк — финансовый трекер расходов")
@@ -82,6 +83,7 @@ class MainWindow(tk.Tk):
 
     def _build_style(self):
         # тема clam лучше реагирует на настройку цветов, чем стандартная
+        """Задаю цвета и шрифты окна."""
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure("TFrame", background=BG)
@@ -224,10 +226,12 @@ class MainWindow(tk.Tk):
             pass
 
     def _start_move(self, event):
+        """Запоминаю точку, с которой начали перетаскивать окно."""
         self._drag_offset = (event.x_root - self.winfo_x(),
                              event.y_root - self.winfo_y())
 
     def _on_move(self, event):
+        """Двигаю окно вместе с мышью."""
         if self._maximized:
             return
         self.geometry(f"+{event.x_root - self._drag_offset[0]}"
@@ -254,6 +258,7 @@ class MainWindow(tk.Tk):
         self.bind("<Map>", self._on_restore)
 
     def _on_restore(self, event):
+        """Возвращаю окно к обычному размеру."""
         if event.widget is self and self.state() == "normal":
             self.overrideredirect(True)
             self.unbind("<Map>")
@@ -270,10 +275,12 @@ class MainWindow(tk.Tk):
         grip.bind("<B1-Motion>", self._on_resize)
 
     def _start_resize(self, event):
+        """Запоминаю размер окна в начале растягивания."""
         self._resize_start = (event.x_root, event.y_root,
                               self.winfo_width(), self.winfo_height())
 
     def _on_resize(self, event):
+        """Меняю размер окна вместе с мышью."""
         x0, y0, width, height = self._resize_start
         new_width = max(width + event.x_root - x0, 1000)
         new_height = max(height + event.y_root - y0, 620)
@@ -281,6 +288,7 @@ class MainWindow(tk.Tk):
 
     def _build_header(self):
         # светлая полоса сверху: знак приложения, название и итоговая сумма
+        """Собираю верхнюю панель с названием и кнопками."""
         header = tk.Frame(self, bg=HEADER)
         header.pack(fill="x")
 
@@ -320,6 +328,7 @@ class MainWindow(tk.Tk):
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x")
 
     def _build_status(self):
+        """Собираю строку состояния."""
         self.status_var = tk.StringVar(value="Готово")
         bar = tk.Frame(self, bg=BG, height=26)
         bar.pack(side="bottom", fill="x")
@@ -330,6 +339,7 @@ class MainWindow(tk.Tk):
 
     def _build_tabs(self):
         # своя полоса вкладок: синяя черта плавно переезжает к выбранной
+        """Создаю три вкладки и складываю их в одну панель."""
         self._tab_bar = tk.Frame(self, bg=CARD)
         self._tab_bar.pack(fill="x")
         self._tab_buttons = {}
@@ -382,6 +392,7 @@ class MainWindow(tk.Tk):
         self._place_indicator()
 
     def _place_indicator(self):
+        """Ставлю подсветку под активную вкладку."""
         if not self._current_tab:
             return
         label = self._tab_buttons[self._current_tab]
@@ -391,6 +402,7 @@ class MainWindow(tk.Tk):
         self._slide_indicator(start, label.winfo_x(), 0)
 
     def _slide_indicator(self, start, goal, step):
+        """Плавно двигаю подсветку к новой вкладке."""
         k = min(step / 10, 1)
         k = 1 - (1 - k) ** 3
         self._indicator.place_configure(x=int(start + (goal - start) * k))
@@ -399,6 +411,7 @@ class MainWindow(tk.Tk):
 
     def _build_expenses_tab(self):
         # слева форма, справа таблица — так форма не растягивается на всё окно
+        """Собираю вкладку расходов: фильтры, таблицу и кнопки."""
         self.tab_expenses.columnconfigure(1, weight=1)
         self.tab_expenses.rowconfigure(0, weight=1)
 
@@ -547,6 +560,7 @@ class MainWindow(tk.Tk):
 
     def _build_stats_tab(self):
         # верхний ряд — три короткие цифры, ниже график и разбивка по категориям
+        """Собираю вкладку статистики: карточки и график."""
         kpi = ttk.Frame(self.tab_stats)
         kpi.pack(fill="x")
         self.kpi_total = self._kpi_card(kpi, "Потрачено")
@@ -588,6 +602,7 @@ class MainWindow(tk.Tk):
         self.cat_canvas.bind("<Configure>", self._resize_cat_canvas)
 
     def _kpi_card(self, parent, title):
+        """Создаю карточку с одной цифрой статистики."""
         card = ttk.Frame(parent, style="Card.TFrame", padding=12)
         card.pack(side="left", fill="x", expand=True, padx=(0, 10))
         ttk.Label(card, text=title, style="KpiTitle.TLabel").pack(anchor="w")
@@ -596,6 +611,7 @@ class MainWindow(tk.Tk):
         return value
 
     def _build_journal_tab(self):
+        """Собираю вкладку журнала действий."""
         toolbar = ttk.Frame(self.tab_journal)
         toolbar.pack(fill="x", pady=(0, 8))
         ttk.Button(toolbar, text="Обновить журнал", command=self.refresh).pack(
@@ -618,6 +634,7 @@ class MainWindow(tk.Tk):
         scroll.pack(side="right", fill="y")
 
     def show_journal_tab(self):
+        """Переключаю окно на вкладку журнала."""
         self._select_tab("journal")
         self.refresh()
 
@@ -660,12 +677,14 @@ class MainWindow(tk.Tk):
         self._update_journal()
 
     def reset_filters(self):
+        """Сбрасываю фильтры к начальным значениям."""
         self.search_var.set("")
         self.filter_var.set("Все")
         self.refresh()
 
     def _fill_categories(self, summary):
         # список категорий пересобирается заново при каждом обновлении
+        """Заполняю список категорий из справочника."""
         for child in self.cat_box.winfo_children():
             child.destroy()
         self._draw_pie(summary["by_category"], summary["total_text"])
@@ -688,6 +707,7 @@ class MainWindow(tk.Tk):
         self.after(30, self._fit_cat_scroll)
 
     def _resize_cat_canvas(self, event):
+        """Подгоняю размер области графика под окно."""
         self.cat_canvas.itemconfigure(self._cat_window, width=event.width)
         self._fit_cat_scroll()
 
@@ -744,12 +764,14 @@ class MainWindow(tk.Tk):
     def _draw_chart(self):
         # при переключении вкладок размер меняется несколько раз подряд,
         # поэтому перерисовку откладываем на один кадр
+        """Рисую столбики графика по категориям."""
         job = getattr(self, "_chart_job", None)
         if job is not None:
             self.after_cancel(job)
         self._chart_job = self.after(30, self._render_chart)
 
     def _render_chart(self):
+        """Перерисовываю график с текущими данными."""
         self._chart_job = None
         # горизонтальные полосы: так подписи дат читаются без наклона
         self.chart.delete("all")
@@ -795,6 +817,7 @@ class MainWindow(tk.Tk):
             self.after(15, lambda: self._animate_bars(token, step + 1))
 
     def _update_journal(self):
+        """Обновляю таблицу журнала."""
         records = self.service.records(40)
         self.journal.configure(state="normal")
         self.journal.delete("1.0", "end")
@@ -809,6 +832,7 @@ class MainWindow(tk.Tk):
 
     def on_add(self):
         # всю проверку делает модель, здесь только показываем текст ошибки
+        """Добавляю новый расход по данным формы."""
         try:
             self.service.add_expense(
                 self.title_var.get(),
@@ -833,6 +857,7 @@ class MainWindow(tk.Tk):
 
     def on_delete(self):
         # удаляем только выбранную строку и всегда с подтверждением
+        """Удаляю выбранный расход."""
         selection = self.tree.selection()
         if not selection:
             messagebox.showinfo("Удаление", "Сначала выберите запись в таблице")
@@ -848,6 +873,7 @@ class MainWindow(tk.Tk):
         self.refresh()
 
     def on_export(self):
+        """Сохраняю расходы в CSV."""
         path = filedialog.asksaveasfilename(
             title="Экспорт расходов",
             defaultextension=".csv",
@@ -903,6 +929,7 @@ class MainWindow(tk.Tk):
                   padx=22, pady=8).pack(side="bottom", pady=16)
 
     def show_about(self):
+        """Показываю окно о программе."""
         messagebox.showinfo(
             "О программе",
             "Кошелёк — финансовый трекер расходов\n"

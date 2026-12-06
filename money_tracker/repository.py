@@ -77,30 +77,37 @@ class ExpenseRepository(ABC):
 
     @abstractmethod
     def add(self, expense):
+        """Сохраняю расход и возвращаю его номер."""
         ...
 
     @abstractmethod
     def get(self, expense_id):
+        """Ищу расход по номеру."""
         ...
 
     @abstractmethod
     def list_expenses(self, category=None, search=""):
+        """Отдаю список расходов с фильтрами."""
         ...
 
     @abstractmethod
     def delete(self, expense_id):
+        """Удаляю расход по номеру."""
         ...
 
     @abstractmethod
     def add_record(self, action, details):
+        """Пишу запись в журнал действий."""
         ...
 
     @abstractmethod
     def list_records(self, limit=50):
+        """Отдаю последние записи журнала."""
         ...
 
     @abstractmethod
     def close(self):
+        """Закрываю соединение с базой."""
         ...
 
 
@@ -108,6 +115,7 @@ class SqliteRepository(ExpenseRepository):
     """Хранилище на sqlite3 для настольной версии."""
 
     def __init__(self, path="expenses.db"):
+        """Запоминаю путь к файлу базы и создаю таблицы."""
         self.path = str(path)
         # если файл лежит не в текущей папке, создаём её заранее
         folder = Path(self.path).parent
@@ -118,6 +126,7 @@ class SqliteRepository(ExpenseRepository):
     @contextmanager
     def _connect(self):
         # row_factory позволяет обращаться к колонкам по имени: row["title"]
+        """Открываю соединение с SQLite и включаю доступ по имени столбца."""
         conn = sqlite3.connect(self.path)
         conn.row_factory = sqlite3.Row
         try:
@@ -130,6 +139,7 @@ class SqliteRepository(ExpenseRepository):
             conn.close()
 
     def _init_db(self):
+        """Создаю таблицы расходов и журнала, если их ещё нет."""
         with self._connect() as conn:
             conn.executescript(SQLITE_SCHEMA)
             # база со старой версии колонок не имеет, поэтому дописываем их
@@ -144,6 +154,7 @@ class SqliteRepository(ExpenseRepository):
 
     @staticmethod
     def _row_to_expense(row):
+        """Превращаю строку запроса в объект Expense."""
         return Expense(
             row["title"],
             row["category"],
@@ -157,6 +168,7 @@ class SqliteRepository(ExpenseRepository):
         )
 
     def add(self, expense):
+        """Сохраняю расход и возвращаю его номер."""
         with self._connect() as conn:
             cursor = conn.execute(
                 "INSERT INTO expenses "
@@ -179,6 +191,7 @@ class SqliteRepository(ExpenseRepository):
         return self.get(expense_id)
 
     def get(self, expense_id):
+        """Ищу расход по номеру."""
         with self._connect() as conn:
             row = conn.execute(
                 "SELECT * FROM expenses WHERE id = ?", (expense_id,)
@@ -188,6 +201,7 @@ class SqliteRepository(ExpenseRepository):
     def list_expenses(self, category=None, search=""):
         # условие WHERE 1 = 1 добавлено, чтобы дальше спокойно
         # дописывать AND, не разбираясь, первый это фильтр или нет
+        """Отдаю список расходов с фильтрами."""
         query = "SELECT * FROM expenses WHERE 1 = 1"
         params = []
         if category:
@@ -203,11 +217,13 @@ class SqliteRepository(ExpenseRepository):
         return [self._row_to_expense(row) for row in rows]
 
     def delete(self, expense_id):
+        """Удаляю расход по номеру."""
         with self._connect() as conn:
             cursor = conn.execute("DELETE FROM expenses WHERE id = ?", (expense_id,))
             return cursor.rowcount
 
     def add_record(self, action, details):
+        """Пишу запись в журнал действий."""
         created = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self._connect() as conn:
             conn.execute(
@@ -216,6 +232,7 @@ class SqliteRepository(ExpenseRepository):
             )
 
     def list_records(self, limit=50):
+        """Отдаю последние записи журнала."""
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT * FROM journal ORDER BY id DESC LIMIT ?", (limit,)
@@ -226,6 +243,7 @@ class SqliteRepository(ExpenseRepository):
         ]
 
     def close(self):
+        """Закрываю соединение с базой."""
         pass
 
 
@@ -233,11 +251,13 @@ class PostgresRepository(ExpenseRepository):
     """Хранилище на PostgreSQL для веб-версии."""
 
     def __init__(self, url):
+        """Запоминаю параметры подключения и создаю таблицы."""
         self.url = url
         self._init_db()
 
     @contextmanager
     def _connect(self):
+        """Открываю соединение с PostgreSQL."""
         import psycopg2
         from psycopg2.extras import RealDictCursor
 
@@ -252,6 +272,7 @@ class PostgresRepository(ExpenseRepository):
             conn.close()
 
     def _init_db(self):
+        """Создаю таблицы расходов и журнала, если их ещё нет."""
         with self._connect() as conn:
             cursor = conn.cursor()
             for statement in POSTGRES_SCHEMA:
@@ -265,6 +286,7 @@ class PostgresRepository(ExpenseRepository):
 
     @staticmethod
     def _row_to_expense(row):
+        """Превращаю строку запроса в объект Expense."""
         return Expense(
             row["title"],
             row["category"],
@@ -278,6 +300,7 @@ class PostgresRepository(ExpenseRepository):
         )
 
     def add(self, expense):
+        """Сохраняю расход и возвращаю его номер."""
         with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -302,6 +325,7 @@ class PostgresRepository(ExpenseRepository):
         return self.get(expense_id)
 
     def get(self, expense_id):
+        """Ищу расход по номеру."""
         with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT * FROM expenses WHERE id = %s", (expense_id,))
@@ -310,6 +334,7 @@ class PostgresRepository(ExpenseRepository):
         return self._row_to_expense(row) if row else None
 
     def list_expenses(self, category=None, search=""):
+        """Отдаю список расходов с фильтрами."""
         query = "SELECT * FROM expenses WHERE 1 = 1"
         params = []
         if category:
@@ -328,6 +353,7 @@ class PostgresRepository(ExpenseRepository):
         return [self._row_to_expense(row) for row in rows]
 
     def delete(self, expense_id):
+        """Удаляю расход по номеру."""
         with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute("DELETE FROM expenses WHERE id = %s", (expense_id,))
@@ -336,6 +362,7 @@ class PostgresRepository(ExpenseRepository):
             return count
 
     def add_record(self, action, details):
+        """Пишу запись в журнал действий."""
         created = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self._connect() as conn:
             cursor = conn.cursor()
@@ -346,6 +373,7 @@ class PostgresRepository(ExpenseRepository):
             cursor.close()
 
     def list_records(self, limit=50):
+        """Отдаю последние записи журнала."""
         with self._connect() as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -359,6 +387,7 @@ class PostgresRepository(ExpenseRepository):
         ]
 
     def close(self):
+        """Закрываю соединение с базой."""
         pass
 
 
