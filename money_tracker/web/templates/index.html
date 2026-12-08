@@ -67,17 +67,16 @@
 
         <section class="panel">
             <div class="panel-head">
-                <h2>Расходы за последние 7 дней</h2>
-                <span class="hint">длина полосы — доля от самого дорогого дня</span>
+                <h2>Расходы за месяц</h2>
+                <span class="hint">высота столбика — доля от самого дорогого дня</span>
             </div>
-            <div class="bars">
+            <div class="vbars">
                 {% for item in daily %}
-                <div class="bar-row">
-                    <span class="bar-date">{{ item.label }}</span>
-                    <div class="bar-track">
-                        <div class="bar-fill" style="--w: {{ item.height }}%; --i: {{ loop.index0 }}"></div>
+                <div class="vbar" title="{{ item.label }} — {{ item.sum_text }}">
+                    <div class="vbar-track">
+                        <div class="vbar-fill" style="--h: {{ item.height }}%; --i: {{ loop.index0 }}"></div>
                     </div>
-                    <span class="bar-sum">{{ item.sum_text }}</span>
+                    <span class="vbar-date">{{ item.label }}</span>
                 </div>
                 {% endfor %}
             </div>

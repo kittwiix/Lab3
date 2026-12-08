@@ -62,7 +62,7 @@ def create_app(repository=None):
         search = request.query_params.get("search", "")
         expenses = service.list_expenses(category or None, search)
         summary = service.summary()
-        daily = service.daily_totals(7)
+        daily = service.daily_totals(30)
         # горизонтальные полосы: ширина считается в процентах от
         # самого дорогого дня, делить на ноль не даём
         maximum = max((item["sum"] for item in daily), default=0) or 1
