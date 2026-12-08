@@ -806,47 +806,49 @@ class MainWindow(tk.Tk):
         self._chart_job = self.after(30, self._render_chart)
 
     def _render_chart(self):
-        """Перерисовываю график с текущими данными."""
+        """Перерисовываю график за месяц: столбики растут вверх."""
         self._chart_job = None
-        # горизонтальные полосы: так подписи дат читаются без наклона
         self.chart.delete("all")
         width = max(self.chart.winfo_width(), 420)
         height = max(self.chart.winfo_height(), 220)
-        data = self.service.daily_totals(7)
+        data = self.service.daily_totals(30)
         maximum = max((item["sum"] for item in data), default=0) or 1
 
-        left, right = 52, width - 88
-        top = 16
-        step = (height - 28) / 7
-        track_width = right - left
-        if track_width < 40:
+        left, right = 46, width - 16
+        top, bottom = 18, height - 30
+        if right - left < 60 or bottom - top < 40:
             return
+        self.chart.create_text(left - 6, top, anchor="e", fill=MUTED,
+                               font=("Segoe UI", 8),
+                               text=f"{maximum:,.0f}".replace(",", " "))
+        self.chart.create_line(left, bottom, right, bottom, fill=TRACK)
+
+        slot = (right - left) / len(data)
+        bar_width = max(4, slot * 0.6)
         self._bars = []
         for index, item in enumerate(data):
-            y = top + index * step + step / 2
-            self.chart.create_text(10, y, text=item["label"], anchor="w",
-                                   fill=MUTED, font=("Segoe UI", 9))
-            self.chart.create_rectangle(left, y - 7, right, y + 7,
-                                        fill=TRACK, outline="")
-            self.chart.create_text(right + 10, y,
-                                   text=f"{item['sum']:,.0f}".replace(",", " "),
-                                   anchor="w", fill=ACCENT_DARK,
-                                   font=("Segoe UI", 9))
-            self._bars.append((left, y, item["sum"] / maximum * track_width))
-        # полосы дорисовываются плавно, как в веб-версии
+            x = left + index * slot + (slot - bar_width) / 2
+            bar_height = item["sum"] / maximum * (bottom - top)
+            self._bars.append((x, bottom, bar_width, bar_height))
+            # подписываю каждый пятый день, иначе подписи слипаются
+            if index % 5 == 0:
+                self.chart.create_text(x + bar_width / 2, bottom + 8,
+                                       text=item["label"], fill=MUTED,
+                                       font=("Segoe UI", 8))
         self._chart_token = getattr(self, "_chart_token", 0) + 1
         self._animate_bars(self._chart_token, 0)
 
     def _animate_bars(self, token, step):
-        """Плавно «выращивает» полосы графика после обновления."""
+        """Плавно «выращивает» столбики вверх после обновления."""
         if token != getattr(self, "_chart_token", 0):
             return
         self.chart.delete("bar")
         k = min(step / 14, 1)
         k = 1 - (1 - k) ** 2
-        for x0, y, width in self._bars:
-            if width > 0:
-                self.chart.create_rectangle(x0, y - 7, x0 + width * k, y + 7,
+        for x, bottom, bar_width, bar_height in self._bars:
+            if bar_height > 0:
+                self.chart.create_rectangle(x, bottom - bar_height * k,
+                                            x + bar_width, bottom,
                                             fill=ACCENT, outline="", tags="bar")
         if k < 1:
             self.after(15, lambda: self._animate_bars(token, step + 1))
