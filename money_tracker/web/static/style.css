@@ -676,3 +676,18 @@ tbody tr:hover td { background: var(--paper); }
         transition: none !important;
     }
 }
+
+/* вертикальные столбики графика за месяц */
+.vbars { display: flex; align-items: flex-end; gap: 4px;
+         height: 220px; padding: 10px 4px 0; border-bottom: 1px solid #e6ebf5; }
+.vbar { flex: 1 1 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: flex-end; height: 100%; }
+.vbar-track { position: relative; width: 100%; height: 100%;
+              display: flex; align-items: flex-end; }
+.vbar-fill { width: 100%; background: #0f766e; border-radius: 3px 3px 0 0;
+             height: var(--h); min-height: 2px;
+             animation: grow-up .45s ease-out both;
+             animation-delay: calc(var(--i) * 12ms); }
+.vbar-date { font-size: 9px; color: #8794a6; margin-top: 4px;
+             writing-mode: vertical-rl; transform: rotate(180deg); }
+@keyframes grow-up { from { height: 0; } to { height: var(--h); } }
